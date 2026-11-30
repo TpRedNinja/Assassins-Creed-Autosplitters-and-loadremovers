@@ -7,29 +7,37 @@
 state("ACS", "Ubisoft Connect")
 {
     int Loading: 0x073443F8, 0x120, 0x638, 0x118; //Detects if loading, 0 is not loading 1 is for loading
-    int Endscreen: 0x0732CD70, 0x50, 0x3A0, 0x98; //Detects end mission sceen, 1 for end screen 0 for literally everything else
+    int Endscreen: 0x0732CD70, 0x50, 0x3A0, 0x98; //Detects end mission screen, 1 for end screen 0 for literally everything else
     int Cutscene: 0x715EBC0; //Detects cutscene value 0 in loading screen 1 no cutscene 2 for cutscene game and dlc is not a pointer just "ACS.exe" +(inserst address here)
     int MainMenu: 0x073446E8, 0x358, 0x458, 0xAD8, 0xA0, 0xE8, 0x8, 0x1A8; //Detects if ur on the main menu note its when you able to see your character. 1 for when ur are an 0 whenever u are not.
-    int Character: 0x07155D78, 0xB20, 0xA0, 0x560, 0x140; //6 for evie 7 when not in london 8 for jack 9 when not in london.
+    int Character: 0x07155D78, 0xB20, 0xA0, 0x560, 0x140; //6 for Evie 7 when not in London 8 for jack 9 when not in London.
     int Percentage: 0x07160A98, 0x40, 0x5C; //total completion of jack the ripper note does not work with main game
 }
 
 //[10848] 163323904
 //SHA256: a2e6ca1504d172ca87f500d1d6cb1de97a2f6687f7ce77f661dce95e90c54e0e hash id for steam version 
-state("ACS", "Steam")
+state("ACS", "Steam_old")
 {
-    int Loading:0x070D7470, 0x4A0, 0x10, 0x368; //same as og but just in case if first one doesnt work
-    int Endscreen: 0x07325DB0, 0x78, 0x3D0, 0x68; //1 for endscreen showing 0 for not
+    int Loading: 0x070D7470, 0x4A0, 0x10, 0x368; //same as og but just in case if first one doesn't work
+    int Endscreen: 0x07325DB0, 0x78, 0x3D0, 0x68; //same as ubi connect
     int Cutscene: 0x7154FE0;  //same as ubi connect
     int MainMenu: 0x0733D320, 0x208, 0x50, 0x20, 0x6D8; //same as ubi connect
     int Character: 0x071546C8, 0x18, 0x0, 0x308, 0x158; //same as ubi connect
     int Percentage: 0x07159920, 0x40, 0x5C;//same as ubi connect
 }
 
+state("ACS", "Steam_current")
+{
+    int Loading: 0x07158978, 0x50, 0x10, 0x158, 0x1B8, 0x5F8; //same as og but just in case if first one doesn't work
+    int Cutscene: 0x715E760;  //same as ubi connect
+    int Endscreen: 0x07325DB0, 0x78, 0x3D0, 0x68; //same as ubi connect
+    int Percentage: 0x07163078, 0x40, 0x5C;//same as ubi connect
+}
+
 startup
 {
     //to control when the timer starts for the main game
-    settings.Add("base", true, "Main Game");
+    settings.Add("base", false, "Main Game");
     settings.Add("new_game", false, "New Game", "base");
     settings.Add("loaded_save", false, "Loaded Game Save", "base");
     settings.Add("Any%", false, "Any%", "base");
@@ -37,8 +45,8 @@ startup
     settings.Add("levels", false, "Level runs", "base");
     
 
-    //Settings to differeniate between base game and the dlc along with if u want it to split
-    settings.Add("ripper", true, "Jack the Ripper");
+    //Settings to differentiate between base game and the dlc along with if u want it to split
+    settings.Add("ripper", false, "Jack the Ripper");
     //Settings for Any% and 100% for the dlc
     settings.Add("Any%_DLC", false, "Any%", "ripper");
     settings.Add("100%_DLC", false, "100%", "ripper");
@@ -64,7 +72,7 @@ startup
     settings.SetToolTip("start", "Enable this if you are starting from a fresh save" );
     settings.SetToolTip("15sec_start", "Enable this if you are starting from a save where you have control of jack");
 
-    // set text taken from Poppy Platime C2
+    // set text taken from Poppy Playtime C2
     // to display the text associated with this script aka current Percentage along with IGT
     Action<string, string> SetTextComponent = (id, text) => {
         var textSettings = timer.Layout.Components.Where(x => x.GetType().Name == "TextComponent").Select(x => x.GetType().GetProperty("Settings").GetValue(x, null));
@@ -83,7 +91,7 @@ startup
             textSetting.GetType().GetProperty("Text2").SetValue(textSetting, text);
     };
     
-    //Initalize variables
+    //Initialize variables
     vars.SetTextComponent = SetTextComponent;
     vars.completedsplits = new List<string>();
     vars.Any = new List<string>();
@@ -97,74 +105,39 @@ startup
 
 init
 {  
-        switch (modules.First().ModuleMemorySize) { //Detects which version of the game is being played
-        default:
+    switch (modules.First().ModuleMemorySize) { //Detects which version of the game is being played
+    default:
+        version = "Steam_current";
+        break;
+    case (163323904):
+        version = "Steam_old";
+        break;
+    case (163323904):
         version = "Ubisoft Connect";
         break;
-        case (163323904):
-        version = "Steam";
-        break;
-    } 
-}
-
-update
-{
-    if (settings["Percentage display"])
-    {
-    vars.SetTextComponent("Percentage Completion", "N/A");
-    if (current.Percentage != null)
-    vars.SetTextComponent("Percentage Completion", current.Percentage + "%");
-    }
-}
-
-start
-{
-
-    //starts when you gain control of jacob from a fresh save
-    if(settings["new_game"])
-    {
-        if(current.Cutscene == 0 && old.Cutscene == 1 || 2){
-            return true;
-        }
-            
     }
 
-    //starts when you gain control of jacob from loading a save past the first cutscene
-    if(settings["loaded_save"])
-    {
-        if(old.Loading == 1 && current.Loading == 0 && current.Cutscene == 1){
-            return true;
-        }
-             
-    }
+    vars.version = version;
+    
+    //print(modules.First().ModuleMemorySize.ToString());
 
-    //starts when starting a level
-    if(settings["levels"])
+    //Clears all lists except completed splits
+    if (vars.MainMissions.Count > 0 || vars.JackMissions.Count > 0 || vars.PlusOne.Count > 0 || vars.PlusTwo.Count > 0 || vars.Any.Count > 0 || vars.Hundo.Count > 0)
     {
-        return old.Cutscene == 0 && (current.Cutscene == 1 || current.Cutscene == 2);
+        vars.Any.Clear();
+        vars.Hundo.Clear();
+        vars.MainMissions.Clear();
+        vars.JackMissions.Clear();
+        vars.PlusOne.Clear();
+        vars.PlusTwo.Clear();
     }
     
-    if (settings["start"])
+    //Clears completedsplits list
+    if (vars.completedsplits.Count > 0)
     {
-        if (current.Cutscene == 2 && current.Character == 8){
-            timer.Run.Offset = TimeSpan.FromSeconds(0);
-            Thread.Sleep(1550);
-            return true;
-        }
+        vars.completedsplits.Clear();
     }
 
-    if (settings["15sec_start"])
-    {
-        if (current.Cutscene == 1 && current.Character == 8){
-            timer.Run.Offset = TimeSpan.FromSeconds(15);
-            Thread.Sleep(500);
-            return true;
-        }
-    }
-}
-
-onStart
-{
     //any% list    
     if (settings["Any%"])
     {
@@ -192,7 +165,7 @@ onStart
             "Echostreet Alley",
             "The Lambeth Bullies",
             "Strain & Boil",
-            "On The Orgin Of Syrup",
+            "On The Origin Of Syrup",
             "The Fletchers",
             "Overdose",
             "The Lady With The Lamp",
@@ -257,7 +230,7 @@ onStart
             "Echostreet Alley",
             "The Lambeth Bullies",
             "Strain & Boil",
-            "On The Orgin Of Syrup",
+            "On The Origin Of Syrup",
             "The Fletchers",
             "Overdose",
             "The Lady With The Lamp",
@@ -304,7 +277,7 @@ onStart
             "The Apothecary Twins",
             "Hopton's",
             "17 Walpol Lane",
-            "Clearence Stock House",
+            "Clearance Stock House",
             "The Magpie",
             "The Master Spy",
             "A Bad Penny",
@@ -404,7 +377,7 @@ onStart
             "Chest 4",//during the mother of all crimes. Closest chest to when you start the mission
             "From Hell",
             "Walk of shame",
-            "Helix Glitch 3",//during egyptian spoils. u get all the chest at beginning area take carriage then as your driving their is a chest to your left and helix glitch to the right get in any order tbh
+            "Helix Glitch 3",//during Egyptian spoils. u get all the chest at beginning area take carriage then as your driving their is a chest to your left and helix glitch to the right get in any order tbh
             "Jack's Lieutenants 1", 
             "Ludgate Hill Brothel",
             "David Jack-Emmings",
@@ -425,6 +398,73 @@ onStart
             "John Pizer"
         };
     }  
+}
+
+update
+{
+    if (settings["Percentage display"])
+    {
+    vars.SetTextComponent("Percentage Completion", "N/A");
+    if (current.Percentage != null)
+    vars.SetTextComponent("Percentage Completion", current.Percentage + "%");
+    }
+
+    //to debug shit
+    /*print("Completed splits: " + String.Join(",", vars.completedsplits.ToString()));
+    print("Completed splits: " + String.Join(",", vars.PlusOne.ToString()));
+    print("Completed splits: " + String.Join(",", vars.PlusTwo.ToString()));
+    print("Completed splits: " + String.Join(",", vars.MainMissions.ToString()));
+    print("any%splits: " + vars.split);
+    if (current.Character != old.Character || current.Cutscene != old.Cutscene || current.Loading != old.Loading)
+   {
+   print("Jack;" + " CurrentCharacter:" + current.Character + " OldCharacter:" + old.Character  + " Cutscene:" + current.Cutscene + " Loading:" + current.Loading);    
+    }*/
+}
+
+start
+{
+
+    //starts when you gain control of Jacob from a fresh save
+    if(settings["new_game"])
+    {
+        if(current.Cutscene == 0 && old.Cutscene == 1 || old.Cutscene == 2){
+            return true;
+        }
+            
+    }
+
+    //starts when you gain control of Jacob from loading a save past the first cutscene
+    if(settings["loaded_save"])
+    {
+        if(old.Loading == 1 && current.Loading == 0 && current.Cutscene == 1){
+            return true;
+        }
+             
+    }
+
+    //starts when starting a level
+    if(settings["levels"])
+    {
+        return old.Cutscene == 0 && (current.Cutscene == 1 || current.Cutscene == 2);
+    }
+    
+    if (settings["start"])
+    {
+        if (current.Cutscene == 2 && current.Character == 8 && vars.version != "Steam_current"){
+            timer.Run.Offset = TimeSpan.FromSeconds(0);
+            Thread.Sleep(1550);
+            return true;
+        }
+    }
+
+    if (settings["15sec_start"])
+    {
+        if (current.Cutscene == 1 && current.Character == 8 && vars.version != "Steam_current"){
+            timer.Run.Offset = TimeSpan.FromSeconds(15);
+            Thread.Sleep(500);
+            return true;
+        }
+    }
 }
 
 
@@ -453,7 +493,7 @@ split
 
     if (settings["100%"])
         {
-    //For all splits excepet last split
+    //For all splits except last split
         if(current.Endscreen == 1 && old.Endscreen == 0 && !vars.completedsplits.Contains("Operation Drive For Lives"))
             {      
             vars.completedsplits.Add(vars.Hundo[0]);
@@ -471,7 +511,7 @@ split
 
     if(settings["Any%_DLC"])
         {
-    //splits when end screen appears so when you are able to press "A" button or equivlent on keyboard and mouse for any%
+    //splits when end screen appears so when you are able to press "A" button or equivalent on keyboard and mouse for any%
         if(current.Endscreen == 1 && old.Endscreen == 0)
             {
             vars.completedsplits.Add(vars.MainMissions[0]);
@@ -495,14 +535,14 @@ split
             vars.MainMissions.RemoveAt(0);
             return true;
             }
-    //Splits for Side missions and collectibles that give + 1 to the overal percentage
+    //Splits for Side missions and collectibles that give + 1 to the overall percentage
         if (current.Percentage == old.Percentage + 1)
             {
             vars.completedsplits.Add(vars.PlusOne[0]);
             vars.PlusOne.RemoveAt(0);
             return true;
             }
-    //Splits for Side missions and collectibles that give + 2 to the overal percentage
+    //Splits for Side missions and collectibles that give + 2 to the overall percentage
         if (current.Percentage == old.Percentage + 2)
             {
             vars.completedsplits.Add(vars.PlusTwo[0]);
@@ -517,18 +557,10 @@ isLoading
     //pauses during loading screen and unpauses when out of loading screens note black screens do not Count as loading
     return current.Loading == 1 && current.Cutscene == 0;
 }
-reset
-{
-    //resets if you go to the main menu so try not to do that by accident an isnull equals false. So if u just had a crash note it will take 2 mins before it switches to false for just in case
-    if (current.MainMenu == 1 && old.Percentage > 0 && current.Percentage <= 0)
-    {
-        return true;
-    }
-}
 
 onReset
 {
-    //Clears all lists execpt completed splits
+    //Clears all lists except completed splits
     if (vars.MainMissions.Count > 0 || vars.JackMissions.Count > 0 || vars.PlusOne.Count > 0 || vars.PlusTwo.Count > 0 || vars.Any.Count > 0 || vars.Hundo.Count > 0)
     {
         vars.Any.Clear();
@@ -538,12 +570,12 @@ onReset
         vars.PlusOne.Clear();
         vars.PlusTwo.Clear();
     }
+    
     //Clears completedsplits list
     if (vars.completedsplits.Count > 0)
     {
         vars.completedsplits.Clear();
     }
 }
-
 
 //£

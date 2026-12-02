@@ -112,7 +112,7 @@ init
     case (163323904):
         version = "Steam_old";
         break;
-    case (163323904):
+    case (157683712):
         version = "Ubisoft Connect";
         break;
     }

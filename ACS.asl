@@ -31,6 +31,7 @@ state("ACS", "Steam_current")
     int Loading: 0x07158978, 0x50, 0x10, 0x158, 0x1B8, 0x5F8; //same as og but just in case if first one doesn't work
     int Cutscene: 0x715E760;  //same as ubi connect
     int Endscreen: 0x07325DB0, 0x78, 0x3D0, 0x68; //same as ubi connect
+    int Character: 0x0715DE88, 0xC0, 0x38, 0xC8, 0x178, 0x140; //same as ubi connect
     int Percentage: 0x07163078, 0x40, 0x5C;//same as ubi connect
 }
 
@@ -450,7 +451,7 @@ start
     
     if (settings["start"])
     {
-        if (current.Cutscene == 2 && current.Character == 8 && vars.version != "Steam_current"){
+        if (current.Cutscene == 2 && current.Character == 8){
             timer.Run.Offset = TimeSpan.FromSeconds(0);
             Thread.Sleep(1550);
             return true;
@@ -459,7 +460,7 @@ start
 
     if (settings["15sec_start"])
     {
-        if (current.Cutscene == 1 && current.Character == 8 && vars.version != "Steam_current"){
+        if (current.Cutscene == 1 && current.Character == 8){
             timer.Run.Offset = TimeSpan.FromSeconds(15);
             Thread.Sleep(500);
             return true;
